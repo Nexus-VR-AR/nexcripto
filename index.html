@@ -79,7 +79,7 @@ footer{color:var(--muted);font-size:12.5px;margin-top:40px;border-top:1px solid 
     <div class="tile"><div class="l">Taxa de acerto</div><div class="v" id="t-win">—</div><div class="s" id="t-n">—</div></div>
     <div class="tile"><div class="l">Expectativa</div><div class="v" id="t-exp">—</div><div class="s">em R (risco por trade)</div></div>
     <div class="tile"><div class="l">Drawdown máx.</div><div class="v" id="t-dd">—</div><div class="s">sobre o pico da conta</div></div>
-    <div class="tile"><div class="l">Posições abertas</div><div class="v" id="t-open">—</div><div class="s">máx. 6 simultâneas</div></div>
+    <div class="tile"><div class="l">Posições abertas</div><div class="v" id="t-open">—</div><div class="s">1 por par · até 20</div></div>
   </div>
 
   <h2>Curva de equity</h2>
@@ -99,7 +99,7 @@ footer{color:var(--muted);font-size:12.5px;margin-top:40px;border-top:1px solid 
     <li><b>Gatilho:</b> setup Anti — tendência pela inclinação da linha de sinal do MACD(12,26,9) no 4h; pullback no histograma; entrada quando o histograma vira de volta a favor da tendência.</li>
     <li><b>Filtro de regime (v2):</b> só opera na direção da tendência diária do próprio par.</li>
     <li><b>Carência (v2):</b> 24h sem nova entrada num par que acabou de fechar operação.</li>
-    <li><b>Risco:</b> 1% do capital por trade · stop no extremo do pullback, nunca movido contra · alvo fixo em 2R · máximo 6 posições.</li>
+    <li><b>Risco:</b> 1% do capital por trade · stop no extremo do pullback, nunca movido contra · alvo fixo em 2R · uma posição por par (até 20 simultâneas).</li>
     <li><b>Execução:</b> avaliação mecânica a cada candle de 4h fechado (00:00 UTC base), sem discricionariedade.</li>
   </ul></div>
 
