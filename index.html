@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NEXcripto — Simulação Anti 4h</title>
+<meta name="description" content="Painel público da simulação de paper trading do setup Anti (4h, 20 pares) — dados reais de mercado, conta 100% simulada.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: coluna única escura, tiles em grid, gráficos full-width.
+   Paleta: grafite azulado + um acento frio; verde/vermelho só para P&L. */
+:root{
+  --bg:#0d1117; --panel:#151b24; --line:#232c38;
+  --fg:#e7ecf3; --muted:#8b97a7;
+  --accent:#5aa7ff; --ok:#2fbf71; --bad:#e5533d; --warn:#e0a82e;
+  --sans:'Inter',system-ui,sans-serif; --disp:'Space Grotesk',var(--sans);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 var(--sans)}
+a{color:var(--accent);text-decoration:none}
+.wrap{max-width:1040px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left,0px)) 64px max(16px,env(safe-area-inset-right,0px))}
+header{display:flex;align-items:baseline;gap:14px;padding:28px 0 6px;flex-wrap:wrap}
+.logo{font:700 26px/1 var(--disp);letter-spacing:.5px}
+.logo span{color:var(--accent)}
+.tag{color:var(--muted);font-size:13px}
+.disclaimer{background:#1d1406;border:1px solid #5c4a14;color:#ecd9a0;border-radius:10px;padding:12px 16px;margin:14px 0 22px;font-size:13.5px}
+.disclaimer b{color:#f5e6bd}
+.updated{color:var(--muted);font-size:12.5px;margin:0 0 18px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:26px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.tile .l{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.6px}
+.tile .v{font:700 26px/1.3 var(--disp);font-variant-numeric:tabular-nums;margin-top:4px}
+.tile .s{color:var(--muted);font-size:12px;margin-top:2px}
+.pos{color:var(--ok)}.neg{color:var(--bad)}
+h2{font:700 18px var(--disp);margin:30px 0 10px}
+.chart{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;min-height:220px;position:relative}
+.scroll{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:760px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--muted);font-weight:500;font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+td.num{font-variant-numeric:tabular-nums}
+.badge{display:inline-block;padding:1px 9px;border-radius:999px;border:1px solid var(--line);font-size:12px}
+.b-open{color:var(--warn)}.b-done{color:var(--muted)}
+.rules{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 18px}
+.rules li{margin:9px 0;font-size:13.5px;color:#c6cfda}
+footer{color:var(--muted);font-size:12.5px;margin-top:40px;border-top:1px solid var(--line);padding-top:16px}
+.tip{position:absolute;pointer-events:none;background:#0a0e13;border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:12px;color:var(--muted);white-space:nowrap;display:none}
+@media (prefers-reduced-motion:no-preference){.tile{transition:border-color .2s}.tile:hover{border-color:#31405a}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">NEX<span>cripto</span></div>
+    <div class="tag">Simulação Anti 4h · 20 pares · dados reais, conta simulada</div>
+  </header>
+
+  <div class="disclaimer"><b>Isto é uma simulação (paper trading).</b> Nenhuma ordem real é enviada e nenhum valor real está investido. Conteúdo educacional sobre execução mecânica de um setup com gestão de risco — <b>não é recomendação de investimento</b>. Resultados simulados não garantem resultados reais; futuros alavancados podem gerar perda total do capital.</div>
+
+  <p class="updated">Última atualização: <span id="updated">—</span> · setup: Anti (Linda Raschke) operacionalizado em MACD(12,26,9) no gráfico de 4h · risco fixo de 1% por trade</p>
+
+  <div class="tiles">
+    <div class="tile"><div class="l">Equity</div><div class="v" id="t-eq">—</div><div class="s">capital inicial US$ 1.000</div></div>
+    <div class="tile"><div class="l">Resultado</div><div class="v" id="t-res">—</div><div class="s" id="t-res-pct">—</div></div>
+    <div class="tile"><div class="l">Taxa de acerto</div><div class="v" id="t-win">—</div><div class="s" id="t-n">—</div></div>
+    <div class="tile"><div class="l">Expectativa</div><div class="v" id="t-exp">—</div><div class="s">em R (risco por trade)</div></div>
+    <div class="tile"><div class="l">Drawdown máx.</div><div class="v" id="t-dd">—</div><div class="s">sobre o pico da conta</div></div>
+    <div class="tile"><div class="l">Posições abertas</div><div class="v" id="t-open">—</div><div class="s">máx. 6 simultâneas</div></div>
+  </div>
+
+  <h2>Curva de equity</h2>
+  <div class="chart" id="c-equity"></div>
+
+  <h2>BTC/USDT — fechamentos 4h</h2>
+  <div class="chart" id="c-btc"></div>
+
+  <h2>Operações</h2>
+  <div class="scroll"><table id="tbl">
+    <thead><tr><th>#</th><th>Par</th><th>Direção</th><th>Entrada</th><th>Preço</th><th>Stop</th><th>Alvo</th><th>Status</th><th>Saída</th><th>Resultado</th><th>R</th></tr></thead>
+    <tbody></tbody>
+  </table></div>
+
+  <h2>Regras (fixas e mecânicas)</h2>
+  <div class="rules"><ul>
+    <li><b>Gatilho:</b> setup Anti — tendência pela inclinação da linha de sinal do MACD(12,26,9) no 4h; pullback no histograma; entrada quando o histograma vira de volta a favor da tendência.</li>
+    <li><b>Filtro de regime (v2):</b> só opera na direção da tendência diária do próprio par.</li>
+    <li><b>Carência (v2):</b> 24h sem nova entrada num par que acabou de fechar operação.</li>
+    <li><b>Risco:</b> 1% do capital por trade · stop no extremo do pullback, nunca movido contra · alvo fixo em 2R · máximo 6 posições.</li>
+    <li><b>Execução:</b> avaliação mecânica a cada candle de 4h fechado (00:00 UTC base), sem discricionariedade.</li>
+  </ul></div>
+
+  <footer>
+    NEXcripto · experimento público de execução mecânica com gestão de risco · dados de mercado: OKX (perpétuos USDT, candles 4h UTC).<br>
+    Simulação iniciada em 20/11/2026 com US$ 1.000 fictícios. Isto não é recomendação de compra ou venda de qualquer ativo.
+  </footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script>
+const nf2=new Intl.NumberFormat('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const nf1=new Intl.NumberFormat('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1});
+const usd=v=>'US$ '+nf2.format(v);
+const pdate=s=>{s=String(s);return s.includes('T')?new Date(s.length===16?s+':00Z':s):new Date(s+'T00:00:00Z');};
+const dBR=s=>{const t=String(s).split('T');const p=t[0].split('-');return p[2]+'/'+p[1]+(t[1]?' '+t[1].slice(0,5):'');};
+
+function line(el,pts,color,fmt){
+  el.querySelectorAll('svg,.tip').forEach(n=>n.remove());
+  const W=el.clientWidth-28,H=Math.max(el.clientHeight-28,200);
+  const x=d3.scaleUtc().domain(d3.extent(pts,p=>p.x));
+  const ext=d3.extent(pts,p=>p.y),pad=(ext[1]-ext[0])*.07||1;
+  const y=d3.scaleLinear().domain([ext[0]-pad,ext[1]+pad]).range([H-24,8]);
+  const svg=d3.select(el).append('svg').attr('width','100%').attr('viewBox',`0 0 ${W} ${H}`).attr('role','img');
+  const tmp=svg.append('text').attr('font-size',11).style('visibility','hidden');let mw=0;
+  y.ticks(5).forEach(t=>{tmp.text(fmt(t));mw=Math.max(mw,tmp.node().getComputedTextLength());});tmp.remove();
+  const ml=Math.ceil(mw)+12;x.range([ml,W-8]);
+  const gy=svg.append('g').attr('transform',`translate(${ml},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(fmt).tickSize(-(W-ml-8)));
+  gy.selectAll('line').attr('stroke','#1d2530');gy.select('.domain').remove();
+  svg.append('g').attr('transform',`translate(0,${H-24})`).call(d3.axisBottom(x).ticks(6).tickFormat(d3.utcFormat('%d/%m'))).select('.domain').attr('stroke','#2a3442');
+  svg.selectAll('.tick text').attr('fill','#8b97a7');
+  svg.append('path').datum(pts).attr('fill','none').attr('stroke',color).attr('stroke-width',2)
+     .attr('d',d3.line().x(p=>x(p.x)).y(p=>y(p.y)));
+  const last=pts[pts.length-1];
+  svg.append('circle').attr('cx',x(last.x)).attr('cy',y(last.y)).attr('r',3.5).attr('fill',color);
+  const tip=document.createElement('div');tip.className='tip';el.appendChild(tip);
+  svg.on('pointermove',ev=>{const[mx]=d3.pointer(ev);const t=x.invert(Math.max(ml,Math.min(W-8,mx)));
+    let b=pts[0];pts.forEach(p=>{if(Math.abs(p.x-t)<Math.abs(b.x-t))b=p;});
+    tip.style.display='block';tip.textContent=d3.utcFormat('%d/%m %H:%M')(b.x)+' · '+fmt(b.y);
+    const r=el.getBoundingClientRect();tip.style.left=Math.min(Math.max((x(b.x)/W)*r.width-40,6),r.width-130)+'px';tip.style.top='6px';
+  }).on('pointerleave',()=>tip.style.display='none');
+}
+
+fetch('data/state.json?t='+Date.now()).then(r=>r.json()).then(S=>{
+  const R=S.resumo;
+  document.getElementById('updated').textContent=dBR(S.updated_at.slice(0,16))+' UTC';
+  document.getElementById('t-eq').textContent=usd(R.equity);
+  const res=document.getElementById('t-res');
+  res.textContent=(R.resultado_usd>=0?'+':'−')+usd(Math.abs(R.resultado_usd));
+  res.className='v '+(R.resultado_usd>=0?'pos':'neg');
+  document.getElementById('t-res-pct').textContent=(R.resultado_pct>=0?'+':'')+nf2.format(R.resultado_pct)+'% do capital';
+  document.getElementById('t-win').textContent=R.taxa_acerto==null?'—':nf1.format(R.taxa_acerto)+'%';
+  document.getElementById('t-n').textContent=R.trades_fechados+' trades fechados';
+  document.getElementById('t-exp').textContent=R.expectativa_r==null?'—':(R.expectativa_r>=0?'+':'')+nf2.format(R.expectativa_r)+'R';
+  document.getElementById('t-dd').textContent=nf2.format(R.drawdown_max_pct)+'%';
+  document.getElementById('t-open').textContent=R.posicoes_abertas;
+
+  line(document.getElementById('c-equity'),S.equity.map(r=>({x:pdate(r.t),y:r.v})),'#5aa7ff',v=>nf2.format(v));
+  line(document.getElementById('c-btc'),S.candles.BTC.map(r=>({x:pdate(r.t),y:r.c})),'#e0a82e',v=>d3.format(',.0f')(v));
+
+  const tb=document.querySelector('#tbl tbody');
+  [...S.trades].reverse().forEach(t=>{
+    const tr=document.createElement('tr');
+    const cells=[t.id,t.par,t.direcao,dBR(t.data_entrada),nf2.format(t.preco_entrada),nf2.format(t.stop),nf2.format(t.alvo),null,
+      t.data_saida?dBR(t.data_saida):'—',
+      t.resultado_usd==null?'—':(t.resultado_usd>=0?'+':'−')+nf2.format(Math.abs(t.resultado_usd)),
+      t.resultado_r==null?'—':nf2.format(t.resultado_r)+'R'];
+    cells.forEach((c,i)=>{const td=document.createElement('td');
+      if(i===7){const b=document.createElement('span');b.className='badge '+(t.status==='ABERTA'?'b-open':'b-done');b.textContent=t.status;td.appendChild(b);}
+      else{td.textContent=c;if(i>=4&&i<=6||i>=9)td.className='num';
+        if(i===9&&t.resultado_usd!=null)td.classList.add(t.resultado_usd>=0?'pos':'neg');}
+      tr.appendChild(td);});
+    tb.appendChild(tr);
+  });
+}).catch(()=>{document.getElementById('updated').textContent='falha ao carregar os dados';});
+addEventListener('resize',()=>{clearTimeout(window.__rt);window.__rt=setTimeout(()=>location.reload(),400);});
+</script>
+</body>
+</html>
