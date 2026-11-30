@@ -55,6 +55,13 @@ th{color:var(--muted);font-weight:500;font-size:12px;text-transform:uppercase;le
 td.num{font-variant-numeric:tabular-nums}
 .badge{display:inline-block;padding:1px 9px;border-radius:999px;border:1px solid var(--line);font-size:12px}
 .b-open{color:var(--warn)}.b-done{color:var(--muted)}
+.live{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font:400 12.5px var(--sans);margin-left:10px;vertical-align:middle}
+.live i{width:8px;height:8px;border-radius:50%;background:var(--muted);display:inline-block}
+.live.on i{background:var(--ok);box-shadow:0 0 0 0 rgba(52,211,153,.6)}
+@media (prefers-reduced-motion:no-preference){.live.on i{animation:pulse 2s infinite}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(52,211,153,.55)}70%{box-shadow:0 0 0 7px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
+td.lv{font-weight:600}
+.note{color:var(--muted);font-size:11.5px;display:block;font-weight:400}
 .rules{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 18px}
 .rules li{margin:9px 0;font-size:13.5px;color:#c6cfda}
 footer{color:var(--muted);font-size:12.5px;margin-top:40px;border-top:1px solid var(--line);padding-top:16px}
@@ -74,7 +81,7 @@ footer{color:var(--muted);font-size:12.5px;margin-top:40px;border-top:1px solid 
   <p class="updated">Última atualização: <span id="updated">—</span> · setup: Anti (Linda Raschke) operacionalizado em MACD(12,26,9) no gráfico de 4h · risco fixo de 1% por trade</p>
 
   <div class="tiles">
-    <div class="tile"><div class="l">Equity</div><div class="v" id="t-eq">—</div><div class="s">capital inicial US$ 1.000</div></div>
+    <div class="tile"><div class="l">Equity <span id="eq-live"></span></div><div class="v" id="t-eq">—</div><div class="s" id="t-eq-s">capital inicial US$ 1.000</div></div>
     <div class="tile"><div class="l">Resultado</div><div class="v" id="t-res">—</div><div class="s" id="t-res-pct">—</div></div>
     <div class="tile"><div class="l">Taxa de acerto</div><div class="v" id="t-win">—</div><div class="s" id="t-n">—</div></div>
     <div class="tile"><div class="l">Expectativa</div><div class="v" id="t-exp">—</div><div class="s">em R (risco por trade)</div></div>
@@ -88,9 +95,9 @@ footer{color:var(--muted);font-size:12.5px;margin-top:40px;border-top:1px solid 
   <h2>BTC/USDT — fechamentos 4h</h2>
   <div class="chart" id="c-btc"></div>
 
-  <h2>Operações</h2>
+  <h2>Operações <span class="live" id="live"><i></i><span id="live-t">conectando aos preços…</span></span></h2>
   <div class="scroll"><table id="tbl">
-    <thead><tr><th>#</th><th>Par</th><th>Direção</th><th>Entrada</th><th>Preço</th><th>Stop</th><th>Alvo</th><th>Status</th><th>Saída</th><th>Resultado</th><th>R</th></tr></thead>
+    <thead><tr><th>#</th><th>Par</th><th>Direção</th><th>Entrada</th><th>Preço</th><th>Stop</th><th>Alvo</th><th>Atual</th><th>Status</th><th>Saída</th><th>Resultado</th><th>R</th></tr></thead>
     <tbody></tbody>
   </table></div>
 
@@ -114,6 +121,8 @@ footer{color:var(--muted);font-size:12.5px;margin-top:40px;border-top:1px solid 
 const nf2=new Intl.NumberFormat('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
 const nf1=new Intl.NumberFormat('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1});
 const usd=v=>'US$ '+nf2.format(v);
+const fmtP=v=>{v=Number(v);const d=v>=100?2:v>=1?3:4;return v.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});};
+const sgn=(v,f)=>(v>=0?'+':'−')+f(Math.abs(v));
 const pdate=s=>{s=String(s);return s.includes('T')?new Date(s.length===16?s+':00Z':s):new Date(s+'T00:00:00Z');};
 const dBR=s=>{const t=String(s).split('T');const p=t[0].split('-');return p[2]+'/'+p[1]+(t[1]?' '+t[1].slice(0,5):'');};
 
@@ -161,19 +170,61 @@ fetch('data/state.json?t='+Date.now()).then(r=>r.json()).then(S=>{
   line(document.getElementById('c-btc'),S.candles.BTC.map(r=>({x:pdate(r.t),y:r.c})),'#9AA6FF',v=>d3.format(',.0f')(v));
 
   const tb=document.querySelector('#tbl tbody');
+  const live=[];
   [...S.trades].reverse().forEach(t=>{
     const tr=document.createElement('tr');
-    const cells=[t.id,t.par,t.direcao,dBR(t.data_entrada),nf2.format(t.preco_entrada),nf2.format(t.stop),nf2.format(t.alvo),null,
+    const open=t.status==='ABERTA';
+    const cells=[t.id,t.par,t.direcao,dBR(t.data_entrada),fmtP(t.preco_entrada),fmtP(t.stop),fmtP(t.alvo),'—',null,
       t.data_saida?dBR(t.data_saida):'—',
-      t.resultado_usd==null?'—':(t.resultado_usd>=0?'+':'−')+nf2.format(Math.abs(t.resultado_usd)),
+      t.resultado_usd==null?'—':sgn(t.resultado_usd,v=>nf2.format(v)),
       t.resultado_r==null?'—':nf2.format(t.resultado_r)+'R'];
-    cells.forEach((c,i)=>{const td=document.createElement('td');
-      if(i===7){const b=document.createElement('span');b.className='badge '+(t.status==='ABERTA'?'b-open':'b-done');b.textContent=t.status;td.appendChild(b);}
-      else{td.textContent=c;if(i>=4&&i<=6||i>=9)td.className='num';
-        if(i===9&&t.resultado_usd!=null)td.classList.add(t.resultado_usd>=0?'pos':'neg');}
-      tr.appendChild(td);});
+    const tds=cells.map((c,i)=>{const td=document.createElement('td');
+      if(i===8){const b=document.createElement('span');b.className='badge '+(open?'b-open':'b-done');b.textContent=t.status;td.appendChild(b);}
+      else{td.textContent=c;if(i>=4&&i<=7||i>=10)td.className='num';
+        if(i===10&&t.resultado_usd!=null)td.classList.add(t.resultado_usd>=0?'pos':'neg');}
+      tr.appendChild(td);return td;});
     tb.appendChild(tr);
+    if(open)live.push({t,atual:tds[7],res:tds[10],r:tds[11],st:tds[8]});
   });
+
+  // resultado ao vivo das posições abertas (preço da OKX direto no navegador)
+  const realized=S.trades.filter(t=>t.status==='FECHADA').reduce((a,t)=>a+(t.resultado_usd||0),0);
+  const liveEl=document.getElementById('live'),liveT=document.getElementById('live-t');
+  const inst=p=>p.replace('/','-')+'-SWAP';
+  async function tick(){
+    if(!live.length){liveT.textContent='sem posições abertas';return;}
+    if(document.hidden)return;
+    try{
+      const j=await fetch('https://www.okx.com/api/v5/market/tickers?instType=SWAP',{cache:'no-store'}).then(r=>r.json());
+      const px={};(j.data||[]).forEach(d=>px[d.instId]=+d.last);
+      let openPnl=0;
+      live.forEach(o=>{
+        const t=o.t,last=px[inst(t.par)];if(!last)return;
+        const sh=t.direcao==='SHORT',risk=t.risco_usd||10;
+        let pnl=(last-t.preco_entrada)*t.qtd*(sh?-1:1),flag='';
+        const hitStop=sh?last>=t.stop:last<=t.stop, hitTgt=sh?last<=t.alvo:last>=t.alvo;
+        if(hitStop){pnl=-risk;flag='stop atingido · aguarda registro';}
+        else if(hitTgt){pnl=2*risk;flag='alvo atingido · aguarda registro';}
+        openPnl+=pnl;
+        o.atual.textContent=fmtP(last);
+        o.res.textContent=sgn(pnl,v=>nf2.format(v));o.res.className='num lv '+(pnl>=0?'pos':'neg');
+        o.r.textContent=nf2.format(pnl/risk)+'R';o.r.className='num lv '+(pnl>=0?'pos':'neg');
+        o.st.querySelector('.note')?.remove();
+        if(flag){const n=document.createElement('span');n.className='note';n.textContent=flag;o.st.appendChild(n);}
+      });
+      const eq=1000+realized+openPnl;
+      document.getElementById('t-eq').textContent=usd(eq);
+      document.getElementById('eq-live').textContent='· ao vivo';
+      document.getElementById('t-eq-s').textContent='aberto: '+sgn(openPnl,usd)+' · fechado: '+sgn(realized,usd);
+      const res=document.getElementById('t-res');
+      res.textContent=sgn(eq-1000,usd);res.className='v '+(eq>=1000?'pos':'neg');
+      document.getElementById('t-res-pct').textContent=(eq>=1000?'+':'−')+nf2.format(Math.abs(eq-1000)/10)+'% do capital';
+      liveEl.className='live on';
+      liveT.textContent='ao vivo · OKX · '+new Date().toLocaleTimeString('pt-BR');
+    }catch(e){liveEl.className='live';liveT.textContent='preços ao vivo indisponíveis · mostrando último fechamento';}
+  }
+  tick();setInterval(tick,15000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick();});
 }).catch(()=>{document.getElementById('updated').textContent='falha ao carregar os dados';});
 addEventListener('resize',()=>{clearTimeout(window.__rt);window.__rt=setTimeout(()=>location.reload(),400);});
 </script>
