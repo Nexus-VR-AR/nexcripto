@@ -31,7 +31,7 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 var(--sans)}
 a{color:var(--accent);text-decoration:none}
-.wrap{max-width:1040px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left,0px)) 64px max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1200px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left,0px)) 64px max(16px,env(safe-area-inset-right,0px))}
 header{display:flex;align-items:baseline;gap:14px;padding:28px 0 6px;flex-wrap:wrap}
 .logo{display:flex;align-items:center;gap:12px;font:600 26px/1 var(--disp);letter-spacing:-.5px}
 .logo svg{flex:none}
@@ -50,9 +50,24 @@ h2{font:700 18px var(--disp);margin:30px 0 10px}
 .chart{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;min-height:220px;position:relative}
 .scroll{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px}
 table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:760px}
-th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
 th{color:var(--muted);font-weight:500;font-size:12px;text-transform:uppercase;letter-spacing:.5px}
 td.num{font-variant-numeric:tabular-nums}
+@media (min-width:701px) and (max-width:1120px){
+  table{min-width:0}
+  #tbl th:nth-child(1),#tbl td:nth-child(1),#tbl th:nth-child(4),#tbl td:nth-child(4),
+  #tbl th:nth-child(6),#tbl td:nth-child(6),#tbl th:nth-child(7),#tbl td:nth-child(7),
+  #tbl th:nth-child(10),#tbl td:nth-child(10){display:none}
+}
+@media (max-width:380px){th,td{padding:9px 4px}}
+@media (max-width:700px){
+  table{min-width:0}
+  #tbl th:nth-child(1),#tbl td:nth-child(1),#tbl th:nth-child(4),#tbl td:nth-child(4),
+  #tbl th:nth-child(5),#tbl td:nth-child(5),#tbl th:nth-child(6),#tbl td:nth-child(6),
+  #tbl th:nth-child(7),#tbl td:nth-child(7),#tbl th:nth-child(9),#tbl td:nth-child(9),#tbl th:nth-child(10),#tbl td:nth-child(10){display:none}
+  table{font-size:12px} th{font-size:10.5px;letter-spacing:.2px}
+  th,td{padding:9px 5px}
+}
 .badge{display:inline-block;padding:1px 9px;border-radius:999px;border:1px solid var(--line);font-size:12px}
 .b-open{color:var(--warn)}.b-done{color:var(--muted)}
 .live{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font:400 12.5px var(--sans);margin-left:10px;vertical-align:middle}
