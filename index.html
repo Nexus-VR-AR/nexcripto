@@ -123,6 +123,7 @@ const nf1=new Intl.NumberFormat('pt-BR',{minimumFractionDigits:1,maximumFraction
 const usd=v=>'US$ '+nf2.format(v);
 const fmtP=v=>{v=Number(v);const d=v>=100?2:v>=1?3:4;return v.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});};
 const sgn=(v,f)=>(v>=0?'+':'−')+f(Math.abs(v));
+const setT=(el,t)=>{if(el.textContent!==t)el.textContent=t;};
 const pdate=s=>{s=String(s);return s.includes('T')?new Date(s.length===16?s+':00Z':s):new Date(s+'T00:00:00Z');};
 const dBR=s=>{const t=String(s).split('T');const p=t[0].split('-');return p[2]+'/'+p[1]+(t[1]?' '+t[1].slice(0,5):'');};
 
@@ -155,19 +156,29 @@ function line(el,pts,color,fmt){
 fetch('data/state.json?t='+Date.now()).then(r=>r.json()).then(S=>{
   const R=S.resumo;
   document.getElementById('updated').textContent=dBR(S.updated_at.slice(0,16))+' UTC';
-  document.getElementById('t-eq').textContent=usd(R.equity);
-  const res=document.getElementById('t-res');
+  let liveOk=false;
+  function showSnapshot(){
+    if(liveOk)return;
+    document.getElementById('t-eq').textContent=usd(R.equity);
+    const res=document.getElementById('t-res');
   res.textContent=(R.resultado_usd>=0?'+':'−')+usd(Math.abs(R.resultado_usd));
   res.className='v '+(R.resultado_usd>=0?'pos':'neg');
   document.getElementById('t-res-pct').textContent=(R.resultado_pct>=0?'+':'')+nf2.format(R.resultado_pct)+'% do capital';
+  }
+  setTimeout(showSnapshot,4000);
   document.getElementById('t-win').textContent=R.taxa_acerto==null?'—':nf1.format(R.taxa_acerto)+'%';
   document.getElementById('t-n').textContent=R.trades_fechados+' trades fechados';
   document.getElementById('t-exp').textContent=R.expectativa_r==null?'—':(R.expectativa_r>=0?'+':'')+nf2.format(R.expectativa_r)+'R';
   document.getElementById('t-dd').textContent=nf2.format(R.drawdown_max_pct)+'%';
   document.getElementById('t-open').textContent=R.posicoes_abertas;
 
-  line(document.getElementById('c-equity'),S.equity.map(r=>({x:pdate(r.t),y:r.v})),'#4DA3FF',v=>nf2.format(v));
-  line(document.getElementById('c-btc'),S.candles.BTC.map(r=>({x:pdate(r.t),y:r.c})),'#9AA6FF',v=>d3.format(',.0f')(v));
+  const drawCharts=()=>{
+    line(document.getElementById('c-equity'),S.equity.map(r=>({x:pdate(r.t),y:r.v})),'#4DA3FF',v=>nf2.format(v));
+    line(document.getElementById('c-btc'),S.candles.BTC.map(r=>({x:pdate(r.t),y:r.c})),'#9AA6FF',v=>d3.format(',.0f')(v));
+  };
+  drawCharts();
+  let lastW=innerWidth;
+  addEventListener('resize',()=>{if(innerWidth===lastW)return;lastW=innerWidth;clearTimeout(window.__rt);window.__rt=setTimeout(drawCharts,300);});
 
   const tb=document.querySelector('#tbl tbody');
   const live=[];
@@ -192,7 +203,7 @@ fetch('data/state.json?t='+Date.now()).then(r=>r.json()).then(S=>{
   const liveEl=document.getElementById('live'),liveT=document.getElementById('live-t');
   const inst=p=>p.replace('/','-')+'-SWAP';
   async function tick(){
-    if(!live.length){liveT.textContent='sem posições abertas';return;}
+    if(!live.length){liveT.textContent='sem posições abertas';showSnapshot();return;}
     if(document.hidden)return;
     try{
       const j=await fetch('https://www.okx.com/api/v5/market/tickers?instType=SWAP',{cache:'no-store'}).then(r=>r.json());
@@ -206,27 +217,28 @@ fetch('data/state.json?t='+Date.now()).then(r=>r.json()).then(S=>{
         if(hitStop){pnl=-risk;flag='stop atingido · aguarda registro';}
         else if(hitTgt){pnl=2*risk;flag='alvo atingido · aguarda registro';}
         openPnl+=pnl;
-        o.atual.textContent=fmtP(last);
-        o.res.textContent=sgn(pnl,v=>nf2.format(v));o.res.className='num lv '+(pnl>=0?'pos':'neg');
-        o.r.textContent=nf2.format(pnl/risk)+'R';o.r.className='num lv '+(pnl>=0?'pos':'neg');
+        setT(o.atual,fmtP(last));
+        setT(o.res,sgn(pnl,v=>nf2.format(v)));o.res.className='num lv '+(pnl>=0?'pos':'neg');
+        setT(o.r,nf2.format(pnl/risk)+'R');o.r.className='num lv '+(pnl>=0?'pos':'neg');
         o.st.querySelector('.note')?.remove();
         if(flag){const n=document.createElement('span');n.className='note';n.textContent=flag;o.st.appendChild(n);}
       });
       const eq=1000+realized+openPnl;
-      document.getElementById('t-eq').textContent=usd(eq);
+      setT(document.getElementById('t-eq'),usd(eq));
       document.getElementById('eq-live').textContent='· ao vivo';
       document.getElementById('t-eq-s').textContent='aberto: '+sgn(openPnl,usd)+' · fechado: '+sgn(realized,usd);
       const res=document.getElementById('t-res');
-      res.textContent=sgn(eq-1000,usd);res.className='v '+(eq>=1000?'pos':'neg');
+      setT(res,sgn(eq-1000,usd));res.className='v '+(eq>=1000?'pos':'neg');
       document.getElementById('t-res-pct').textContent=(eq>=1000?'+':'−')+nf2.format(Math.abs(eq-1000)/10)+'% do capital';
+      liveOk=true;
       liveEl.className='live on';
       liveT.textContent='ao vivo · OKX · '+new Date().toLocaleTimeString('pt-BR');
-    }catch(e){liveEl.className='live';liveT.textContent='preços ao vivo indisponíveis · mostrando último fechamento';}
+    }catch(e){liveEl.className='live';liveT.textContent='preços ao vivo indisponíveis · mostrando último fechamento';showSnapshot();}
   }
-  tick();setInterval(tick,15000);
+  tick();setInterval(tick,30000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick();});
 }).catch(()=>{document.getElementById('updated').textContent='falha ao carregar os dados';});
-addEventListener('resize',()=>{clearTimeout(window.__rt);window.__rt=setTimeout(()=>location.reload(),400);});
+
 </script>
 </body>
 </html>
