@@ -93,7 +93,7 @@ footer{color:var(--muted);font-size:12.5px;margin-top:40px;border-top:1px solid 
 
   <div class="disclaimer"><b>Isto é uma simulação (paper trading).</b> Nenhuma ordem real é enviada e nenhum valor real está investido. Conteúdo educacional sobre execução mecânica de um setup com gestão de risco — <b>não é recomendação de investimento</b>. Resultados simulados não garantem resultados reais; futuros alavancados podem gerar perda total do capital.</div>
 
-  <p class="updated">Última atualização: <span id="updated">—</span> · setup: Anti (Linda Raschke) operacionalizado em MACD(12,26,9) no gráfico de 4h · risco de 0,25% do capital por trade · operação contínua</p>
+  <p class="updated">Última atualização: <span id="updated">—</span> · setup: Anti (Linda Raschke) operacionalizado em MACD(12,26,9) no gráfico de 4h · risco de 0,25% do capital por trade · custos de taxa e slippage descontados · operação contínua</p>
 
   <div class="tiles">
     <div class="tile"><div class="l">Equity <span id="eq-live"></span></div><div class="v" id="t-eq">—</div><div class="s" id="t-eq-s">capital inicial US$ 1.000</div></div>
@@ -121,9 +121,11 @@ footer{color:var(--muted);font-size:12.5px;margin-top:40px;border-top:1px solid 
     <li><b>Gatilho:</b> setup Anti — tendência pela inclinação da linha de sinal do MACD(12,26,9) no 4h; pullback no histograma; entrada quando o histograma vira de volta a favor da tendência.</li>
     <li><b>Filtro de regime (v2):</b> só opera na direção da tendência diária do próprio par.</li>
     <li><b>Carência (v2):</b> 24h sem nova entrada num par que acabou de fechar operação.</li>
-    <li><b>Risco (v3, desde 02/12):</b> 0,25% do capital atual por trade · stop no extremo do pullback, nunca movido contra · alvo fixo em 2R · uma posição por par (até 20 simultâneas, no máximo 5% do capital em risco ao mesmo tempo).</li>
+    <li><b>Stop mínimo (v4):</b> sinais com stop a menos de 1,5% da entrada são descartados — nesses casos a taxa consome boa parte do ganho.</li>
+    <li><b>Risco e saída (v4, desde 02/12):</b> 0,25% do capital atual por trade · stop no extremo do pullback, nunca movido contra · alvo fixo em 3R · uma posição por par (até 20 simultâneas, no máximo 5% do capital em risco ao mesmo tempo).</li>
+    <li><b>Custos (v4):</b> cada operação paga 0,07% por lado sobre o valor negociado (taxa de mercado da OKX 0,05% + 0,02% de slippage estimado).</li>
     <li><b>Execução:</b> avaliação mecânica a cada candle de 4h fechado (00:00 UTC base), sem discricionariedade e sem data de término.</li>
-    <li><b>Histórico de versões:</b> v1 (20–29/11, 1% por trade) · v2 (29/11–01/12, filtros de regime e carência, 1% por trade; posições encerradas em 01/12 20:00 UTC no fim do teste de 10 dias) · v3 (desde 02/12, risco reduzido para 0,25%).</li>
+    <li><b>Histórico de versões:</b> v1 (20–29/11, 1% por trade) · v2 (29/11–01/12, filtros de regime e carência, 1% por trade; posições encerradas em 01/12 20:00 UTC no fim do teste de 10 dias) · v3 (02/12, risco reduzido para 0,25%) · v4 (desde 02/12 à noite: alvo 3R, stop mínimo 1,5% e custos descontados, escolhidos num teste de 1 ano com período de validação separado).</li>
   </ul></div>
 
   <footer>
@@ -228,10 +230,10 @@ fetch('data/state.json?t='+Date.now()).then(r=>r.json()).then(S=>{
       live.forEach(o=>{
         const t=o.t,last=px[inst(t.par)];if(!last)return;
         const sh=t.direcao==='SHORT',risk=t.risco_usd||10;
-        let pnl=(last-t.preco_entrada)*t.qtd*(sh?-1:1),flag='';
         const hitStop=sh?last>=t.stop:last<=t.stop, hitTgt=sh?last<=t.alvo:last>=t.alvo;
-        if(hitStop){pnl=-risk;flag='stop atingido · aguarda registro';}
-        else if(hitTgt){pnl=2*risk;flag='alvo atingido · aguarda registro';}
+        const exitPx=hitStop?t.stop:hitTgt?t.alvo:last, flag=hitStop?'stop atingido · aguarda registro':hitTgt?'alvo atingido · aguarda registro':'';
+        let pnl=(exitPx-t.preco_entrada)*t.qtd*(sh?-1:1);
+        if(t.regras==='v4')pnl-=t.qtd*(t.preco_entrada+exitPx)*0.0007;
         openPnl+=pnl;
         setT(o.atual,fmtP(last));
         setT(o.res,sgn(pnl,v=>nf2.format(v)));o.res.className='num lv '+(pnl>=0?'pos':'neg');
