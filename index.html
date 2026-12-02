@@ -93,7 +93,7 @@ footer{color:var(--muted);font-size:12.5px;margin-top:40px;border-top:1px solid 
 
   <div class="disclaimer"><b>Isto é uma simulação (paper trading).</b> Nenhuma ordem real é enviada e nenhum valor real está investido. Conteúdo educacional sobre execução mecânica de um setup com gestão de risco — <b>não é recomendação de investimento</b>. Resultados simulados não garantem resultados reais; futuros alavancados podem gerar perda total do capital.</div>
 
-  <p class="updated">Última atualização: <span id="updated">—</span> · setup: Anti (Linda Raschke) operacionalizado em MACD(12,26,9) no gráfico de 4h · risco fixo de 1% por trade</p>
+  <p class="updated">Última atualização: <span id="updated">—</span> · setup: Anti (Linda Raschke) operacionalizado em MACD(12,26,9) no gráfico de 4h · risco de 0,25% do capital por trade · operação contínua</p>
 
   <div class="tiles">
     <div class="tile"><div class="l">Equity <span id="eq-live"></span></div><div class="v" id="t-eq">—</div><div class="s" id="t-eq-s">capital inicial US$ 1.000</div></div>
@@ -121,13 +121,14 @@ footer{color:var(--muted);font-size:12.5px;margin-top:40px;border-top:1px solid 
     <li><b>Gatilho:</b> setup Anti — tendência pela inclinação da linha de sinal do MACD(12,26,9) no 4h; pullback no histograma; entrada quando o histograma vira de volta a favor da tendência.</li>
     <li><b>Filtro de regime (v2):</b> só opera na direção da tendência diária do próprio par.</li>
     <li><b>Carência (v2):</b> 24h sem nova entrada num par que acabou de fechar operação.</li>
-    <li><b>Risco:</b> 1% do capital por trade · stop no extremo do pullback, nunca movido contra · alvo fixo em 2R · uma posição por par (até 20 simultâneas).</li>
-    <li><b>Execução:</b> avaliação mecânica a cada candle de 4h fechado (00:00 UTC base), sem discricionariedade.</li>
+    <li><b>Risco (v3, desde 02/12):</b> 0,25% do capital atual por trade · stop no extremo do pullback, nunca movido contra · alvo fixo em 2R · uma posição por par (até 20 simultâneas, no máximo 5% do capital em risco ao mesmo tempo).</li>
+    <li><b>Execução:</b> avaliação mecânica a cada candle de 4h fechado (00:00 UTC base), sem discricionariedade e sem data de término.</li>
+    <li><b>Histórico de versões:</b> v1 (20–29/11, 1% por trade) · v2 (29/11–01/12, filtros de regime e carência, 1% por trade; posições encerradas em 01/12 20:00 UTC no fim do teste de 10 dias) · v3 (desde 02/12, risco reduzido para 0,25%).</li>
   </ul></div>
 
   <footer>
     NEXcripto · grupo Nexus · experimento público de execução mecânica com gestão de risco · dados de mercado: OKX (perpétuos USDT, candles 4h UTC).<br>
-    Simulação iniciada em 20/11/2026 com US$ 1.000 fictícios. Isto não é recomendação de compra ou venda de qualquer ativo.
+    Simulação iniciada em 20/11/2026 com US$ 1.000 fictícios, em operação contínua desde 02/12/2026. Isto não é recomendação de compra ou venda de qualquer ativo.
   </footer>
 </div>
 
