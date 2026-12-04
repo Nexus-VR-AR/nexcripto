@@ -1,0 +1,47 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>nexcripto · Simulação mini-índice</title><meta name="theme-color" content="#0B0D12">
+<link rel="icon" href="favicon.ico" sizes="48x48"><link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+:root{--bg:#0B0D12;--panel:#13161D;--line:#222733;--fg:#F2F5F8;--muted:#A3ACBB;--accent:#4DA3FF;--ok:#34D399;--bad:#F26D6D;--warn:#E0A82E}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 Inter,system-ui,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:24px 16px 60px}a{color:var(--accent)}
+h1{font:600 24px 'Space Grotesk',sans-serif;margin:8px 0 4px}h2{font:600 17px 'Space Grotesk',sans-serif;margin:32px 0 10px}
+.disc{background:#1d1708;border:1px solid #4a3a10;color:#f1dca5;border-radius:10px;padding:12px 14px;margin:16px 0;font-size:14px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}.tile .l{color:var(--muted);font-size:12.5px}.tile .v{font:600 22px 'Space Grotesk',sans-serif;margin-top:2px}.tile .s{color:var(--muted);font-size:12px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{color:var(--muted);font-weight:500;font-size:12.5px}td.n,th.n{text-align:right}tr:last-child td{border-bottom:0}.pos{color:var(--ok)}.neg{color:var(--bad)}
+.muted{color:var(--muted);font-size:13.5px}li{margin:5px 0}
+@media(max-width:640px){.hide{display:none}th,td{padding:8px 6px;font-size:13px}}
+</style></head><body><div class="wrap">
+<p class="muted"><a href="/">← nexcripto · simulação cripto</a></p>
+<h1>Simulação · mini-índice (WIN)</h1>
+<p class="muted">Rompimento da primeira hora · atualizado até <span id="upd">—</span> · dados: negócios oficiais da B3</p>
+<div class="disc"><b>Isto é uma simulação (paper trading).</b> Nenhuma ordem real é enviada e nenhum valor real está investido. Conteúdo educacional — <b>não é recomendação de investimento</b>. Resultados simulados não garantem resultados reais; day trade em contratos futuros pode gerar perdas superiores ao capital. As operações de 06/11 a 03/12/2026 foram calculadas retroativamente em 04/12/2026.</div>
+<div class="tiles">
+<div class="tile"><div class="l">Saldo (após imposto)</div><div class="v" id="t-eq">—</div><div class="s">início: R$ 10.000</div></div>
+<div class="tile"><div class="l">Resultado</div><div class="v" id="t-res">—</div><div class="s" id="t-pts">—</div></div>
+<div class="tile"><div class="l">Operações</div><div class="v" id="t-n">—</div><div class="s" id="t-win">—</div></div>
+<div class="tile"><div class="l">Maior queda</div><div class="v" id="t-dd">—</div><div class="s">do pico ao fundo</div></div>
+</div>
+<h2>Operações</h2><div class="box"><table id="ops"><thead><tr><th>Data</th><th>Direção</th><th class="n hide">Entrada</th><th class="n hide">Saída</th><th>Motivo</th><th class="n">Pontos</th><th class="n">R$ (2 contr.)</th><th class="n">Saldo</th></tr></thead><tbody></tbody></table></div>
+<h2>Regras (fixas e mecânicas)</h2><ul>
+<li><b>Faixa:</b> máxima e mínima do contrato mais negociado do mini-índice entre 9h00 e 10h00 (Brasília).</li>
+<li><b>Entrada:</b> depois das 10h, compra no rompimento da máxima ou venda no rompimento da mínima. Uma operação por dia.</li>
+<li><b>Saída:</b> stop no lado oposto da faixa; se não for atingido, sai às 17h45.</li>
+<li><b>Tamanho e custos:</b> 2 minicontratos (R$ 0,20 por ponto cada) · custo de 35 pontos por operação · imposto de 20% sobre o lucro líquido do mês.</li>
+<li><b>Origem da regra:</b> teste em 528 pregões (dez/2023 a fev/2026): +76 pontos por operação com esse custo, 48% de acerto, 8 de 26 meses negativos. Quase todo o ganho veio das compras.</li></ul>
+<p class="muted">NEXcripto · grupo Nexus · experimento público de execução mecânica.</p></div>
+<script>
+const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),n1=v=>v.toLocaleString('pt-BR',{maximumFractionDigits:0}),sg=v=>(v>0?'+':v<0?'−':'')+n1(Math.abs(v));
+fetch('data/win.json',{cache:'no-store'}).then(r=>r.json()).then(S=>{const R=S.resumo,d=R.saldo-R.capital_inicial;
+const dt=s=>s.split('-').reverse().join('/');document.getElementById('upd').textContent=dt(R.atualizado);
+document.getElementById('t-eq').textContent=brl(R.saldo);const tr=document.getElementById('t-res');tr.textContent=(d>=0?'+':'−')+brl(Math.abs(d)).replace('-','');tr.className='v '+(d>=0?'pos':'neg');
+document.getElementById('t-pts').textContent=sg(R.pontos)+' pontos por contrato';document.getElementById('t-n').textContent=R.operacoes;
+document.getElementById('t-win').textContent=R.acerto.toLocaleString('pt-BR')+'% de acerto';document.getElementById('t-dd').textContent=R.queda_max_pct.toLocaleString('pt-BR')+'%';
+const tb=document.querySelector('#ops tbody');[...S.operacoes].reverse().forEach(o=>{const r=document.createElement('tr'),c=o.pontos>0?'pos':o.pontos<0?'neg':'';
+const cells=[[dt(o.data)],[o.direcao||'—'],[o.entrada?n1(o.entrada):'—','n hide'],[o.saida?n1(o.saida):'—','n hide'],[(o.motivo||'').toLowerCase()],[sg(o.pontos),'n '+c],[sg(o.resultado_brl),'n '+c],[n1(o.saldo),'n']];
+cells.forEach(([t,k])=>{const td=document.createElement('td');td.textContent=t;if(k)td.className=k;r.appendChild(td)});tb.appendChild(r)})});
+</script></body></html>
