@@ -303,19 +303,34 @@
    "resultado_brl": -550.0,
    "saldo": 15138.4,
    "retroativo": true
+  },
+  {
+   "data": "2026-12-04",
+   "contrato": "WINZ26",
+   "maxima": 171450.0,
+   "minima": 170285.0,
+   "direcao": "COMPRA",
+   "entrada": 171450.0,
+   "hora_entrada": "10:10",
+   "saida": 170785.0,
+   "motivo": "FECHAMENTO",
+   "hora_saida": "17:45",
+   "pontos": -700.0,
+   "resultado_brl": -280.0,
+   "saldo": 14858.4
   }
  ],
  "resumo": {
   "capital_inicial": 10000.0,
   "contratos": 2,
-  "saldo": 14824.0,
-  "imposto_provisionado": 314.4,
-  "operacoes": 19,
-  "acerto": 57.9,
-  "pontos": 15075.0,
+  "saldo": 14600.0,
+  "imposto_provisionado": 258.4,
+  "operacoes": 20,
+  "acerto": 55.0,
+  "pontos": 14375.0,
   "queda_max_pct": -11.67,
   "inicio": "2026-11-06",
-  "atualizado": "2026-12-03"
+  "atualizado": "2026-12-04"
  },
  "meses": [
   {
